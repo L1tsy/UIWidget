@@ -303,7 +303,7 @@ public partial class MainWindow : Window
         return geo;
     }
 
-    private void RefreshButton_Click(object sender, RoutedEventArgs e)
+    private async void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
         RefreshClock();
         RefreshBatteries();
@@ -312,6 +312,11 @@ public partial class MainWindow : Window
             RefreshScreenTime();
         }
         AnimateRefreshIcon();
+
+        if (await _batteryService.RequestPhoneBatteryAsync())
+        {
+            RefreshBatteries();
+        }
     }
 
     private void AnimateRefreshIcon()

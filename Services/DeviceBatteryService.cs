@@ -77,6 +77,11 @@ public sealed class DeviceBatteryService : IDisposable
         _btReceiver = new BluetoothPhoneReceiver(UpdatePhoneBattery);
     }
 
+    public Task<bool> RequestPhoneBatteryAsync()
+    {
+        return _btReceiver.RequestBatteryFromPhoneAsync(_config.LastPhoneBluetoothHost);
+    }
+
     public BatteryStatusSnapshot ReadSnapshot()
     {
         var snap = new BatteryStatusSnapshot();
@@ -260,15 +265,19 @@ public sealed class DeviceBatteryService : IDisposable
 
         if (battery.HasValue)
         {
-            UpdatePhoneBattery(battery.Value, charging);
+            UpdatePhoneBattery(battery.Value, charging, null);
         }
     }
 
-    private void UpdatePhoneBattery(int battery, bool charging)
+    private void UpdatePhoneBattery(int battery, bool charging, string? bluetoothHost)
     {
         _config.LastPhoneBattery = Math.Clamp(battery, 0, 100);
         _config.LastPhoneCharging = charging;
         _config.LastPhoneUpdatedUtc = DateTime.UtcNow;
+        if (!string.IsNullOrWhiteSpace(bluetoothHost))
+        {
+            _config.LastPhoneBluetoothHost = bluetoothHost;
+        }
         StateStorage.SaveConfig(_config);
         PhoneBatteryUpdated?.Invoke();
     }

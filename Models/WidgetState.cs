@@ -13,6 +13,7 @@ public sealed class WidgetConfig
     public int? LastPhoneBattery { get; set; }
     public bool LastPhoneCharging { get; set; }
     public DateTime? LastPhoneUpdatedUtc { get; set; }
+    public string? LastPhoneBluetoothHost { get; set; }
 }
 
 public sealed class DailyScreenTime

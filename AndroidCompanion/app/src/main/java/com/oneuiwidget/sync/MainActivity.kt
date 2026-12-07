@@ -16,6 +16,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.Spinner
+import android.widget.Switch
 import android.widget.TextView
 import kotlin.concurrent.thread
 
@@ -23,6 +24,7 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var deviceSpinner: Spinner
     private lateinit var permBtn: Button
+    private lateinit var autoSyncSwitch: Switch
     private var devices: List<BluetoothDevice> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,17 +73,55 @@ class MainActivity : Activity() {
             setOnClickListener { loadPairedDevices() }
         }
 
+        val prefs = getSharedPreferences("oneui_sync_prefs", MODE_PRIVATE)
+        val autoEnabled = prefs.getBoolean("auto_sync_enabled", false)
+        autoSyncSwitch = Switch(this).apply {
+            text = "Автоотправка (каждые 2 мин)"
+            textSize = 15f
+            setTextColor(android.graphics.Color.WHITE)
+            setPadding(0, 24, 0, 24)
+            isChecked = autoEnabled
+            setOnCheckedChangeListener { _, isChecked ->
+                prefs.edit().putBoolean("auto_sync_enabled", isChecked).apply()
+                toggleAutoSyncService(isChecked)
+            }
+        }
+
         layout.addView(title)
         layout.addView(deviceSpinner)
         layout.addView(hintText)
         layout.addView(permBtn)
         layout.addView(sendBtn)
         layout.addView(refreshListBtn)
+        layout.addView(autoSyncSwitch)
         layout.addView(statusText)
         setContentView(layout)
 
         requestBluetoothPermissionIfNeeded()
         loadPairedDevices()
+        if (autoEnabled && hasBluetoothPermission()) {
+            toggleAutoSyncService(true)
+        }
+    }
+
+    private fun toggleAutoSyncService(enable: Boolean) {
+        if (enable && !hasBluetoothPermission()) {
+            autoSyncSwitch.isChecked = false
+            requestBluetoothPermissionIfNeeded()
+            return
+        }
+        val intent = Intent(this, BatterySyncService::class.java)
+        if (enable) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent)
+            } else {
+                startService(intent)
+            }
+            statusText.text = "Автосинхронизация включена (раз в 2 мин)"
+        } else {
+            stopService(intent)
+            statusText.text = "Автосинхронизация выключена"
+        }
     }
 
     override fun onResume() {
