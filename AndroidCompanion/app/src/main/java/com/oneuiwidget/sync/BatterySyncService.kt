@@ -177,7 +177,7 @@ class BatterySyncService : Service() {
             Notification.Builder(this)
         }
         return builder
-            .setContentTitle("OneUI Battery Sync")
+            .setContentTitle("UI Battery Sync")
             .setContentText("Синхронизация заряда с ПК (раз в 2 мин)")
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentIntent(pi)

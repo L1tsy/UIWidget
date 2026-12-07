@@ -814,8 +814,8 @@ public partial class MainWindow : Window
         }
 
         var answer = System.Windows.MessageBox.Show(
-            "Доступна новая версия OneUI Widget на GitHub!\nСкачать и обновить сейчас?",
-            "OneUI Widget — Обновление",
+            "Доступна новая версия UI Widget на GitHub!\nСкачать и обновить сейчас?",
+            "UI Widget — Обновление",
             MessageBoxButton.YesNo,
             MessageBoxImage.Question);
 
@@ -925,7 +925,7 @@ public partial class MainWindow : Window
 
         _trayIcon = new System.Windows.Forms.NotifyIcon
         {
-            Text = "OneUI Widget",
+            Text = "UI Widget",
             Icon = trayIconImg,
             Visible = true
         };
@@ -979,11 +979,11 @@ public partial class MainWindow : Window
         var ip = GetLocalIPv4() ?? "IP_ВАШЕГО_ПК";
         var url = $"http://{ip}:{_config.PhoneHttpPort}/phone?battery=85&charging=false";
         System.Windows.MessageBox.Show(
-            $"Android: используйте приложение OneUIBatterySync.apk (по Bluetooth, без Wi-Fi) или MacroDroid.\n\n" +
+            $"Android: используйте приложение UIBatterySync.apk (по Bluetooth, без Wi-Fi) или MacroDroid.\n\n" +
             $"iPhone (iOS): откройте встроенное приложение «Команды» (Shortcuts) → Автоматизация →\n" +
             $"Уровень заряда (или Зарядное устройство) → действие «Получить содержимое URL»:\n{url}\n" +
             $"(вместо 85 подставьте переменную «Уровень заряда»).",
-            "Синхронизация Android / iPhone — OneUI Widget",
+            "Синхронизация Android / iPhone — UI Widget",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }

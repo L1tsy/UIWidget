@@ -1,4 +1,4 @@
-name: Build and Release OneUIWidget
+name: Build and Release UI Widget
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: dist-win/OneUIWidget.exe
+          path: dist-win/UIWidget.exe
 
   build-linux:
     runs-on: ubuntu-latest
@@ -38,13 +38,13 @@ jobs:
       - name: Publish Linux x64 Single-File Binary
         run: |
           dotnet publish LinuxWidget/OneUIWidget.Linux.csproj -c Release -r linux-x64 --self-contained true -o dist-linux
-          mv dist-linux/OneUIWidget.Linux dist-linux/OneUIWidget-linux-x64
-          chmod +x dist-linux/OneUIWidget-linux-x64
+          mv dist-linux/OneUIWidget.Linux dist-linux/UIWidget-linux-x64
+          chmod +x dist-linux/UIWidget-linux-x64
 
       - uses: actions/upload-artifact@v4
         with:
           name: linux-bin
-          path: dist-linux/OneUIWidget-linux-x64
+          path: dist-linux/UIWidget-linux-x64
 
   build-android:
     runs-on: ubuntu-latest
@@ -65,12 +65,12 @@ jobs:
         run: gradle assembleDebug
 
       - name: Rename APK
-        run: cp AndroidCompanion/app/build/outputs/apk/debug/app-debug.apk OneUIBatterySync.apk
+        run: cp AndroidCompanion/app/build/outputs/apk/debug/app-debug.apk UIBatterySync.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
-          path: OneUIBatterySync.apk
+          path: UIBatterySync.apk
 
   release:
     needs: [build-windows, build-linux, build-android]
@@ -88,9 +88,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view v1.0.0 >/dev/null 2>&1; then
-            gh release upload v1.0.0 release-assets/OneUIWidget.exe release-assets/OneUIWidget-linux-x64 release-assets/OneUIBatterySync.apk --clobber
+            gh release upload v1.0.0 release-assets/UIWidget.exe release-assets/UIWidget-linux-x64 release-assets/UIBatterySync.apk --clobber
           else
-            gh release create v1.0.0 release-assets/OneUIWidget.exe release-assets/OneUIWidget-linux-x64 release-assets/OneUIBatterySync.apk \
-              --title "OneUI Widget v1.0.0" \
-              --notes "Готовые файлы под ключ: OneUIWidget.exe (Windows 10/11), OneUIWidget-linux-x64 (Linux) и OneUIBatterySync.apk (Android)."
+            gh release create v1.0.0 release-assets/UIWidget.exe release-assets/UIWidget-linux-x64 release-assets/UIBatterySync.apk \
+              --title "UI Widget v1.0.0" \
+              --notes "Готовые файлы под ключ: UIWidget.exe (Windows 10/11), UIWidget-linux-x64 (Linux) и UIBatterySync.apk (Android)."
           fi

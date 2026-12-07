@@ -7,7 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <ApplicationTitle>OneUI Widget</ApplicationTitle>
+    <ApplicationTitle>UI Widget</ApplicationTitle>
+    <AssemblyName>UIWidget</AssemblyName>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <PublishSingleFile>true</PublishSingleFile>

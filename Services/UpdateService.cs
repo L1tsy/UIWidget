@@ -7,7 +7,7 @@ namespace OneUIWidget.Services;
 
 public sealed class UpdateService
 {
-    private const string LatestReleaseApiUrl = "https://api.github.com/repos/L1tsy/OneUIWidget/releases/latest";
+    private const string LatestReleaseApiUrl = "https://api.github.com/repos/L1tsy/UIWidget/releases/latest";
 
     public sealed record UpdateCheckResult(bool HasUpdate, string? DownloadUrl, string? UpdatedAtIso, string Message);
 
@@ -33,7 +33,8 @@ public sealed class UpdateService
             foreach (var asset in assets.EnumerateArray())
             {
                 var name = asset.GetProperty("name").GetString();
-                if (!string.Equals(name, "OneUIWidget.exe", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(name, "UIWidget.exe", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(name, "OneUIWidget.exe", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 var downloadUrl = asset.GetProperty("browser_download_url").GetString();
@@ -53,7 +54,7 @@ public sealed class UpdateService
 
                 if (newerByTime && differentMarker)
                 {
-                    return new UpdateCheckResult(true, downloadUrl, updatedAtStr, "Доступна новая версия OneUIWidget!");
+                    return new UpdateCheckResult(true, downloadUrl, updatedAtStr, "Доступна новая версия UI Widget!");
                 }
 
                 return new UpdateCheckResult(false, null, updatedAtStr, "У вас уже установлена последняя версия.");
