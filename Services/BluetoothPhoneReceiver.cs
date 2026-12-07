@@ -17,6 +17,8 @@ public sealed class BluetoothPhoneReceiver : IDisposable
     private RfcommServiceProvider? _provider;
     private StreamSocketListener? _listener;
 
+    public string Status { get; private set; } = "Инициализация BT...";
+
     public BluetoothPhoneReceiver(Action<int, bool> onBatteryReceived)
     {
         _onBatteryReceived = onBatteryReceived;
@@ -37,19 +39,12 @@ public sealed class BluetoothPhoneReceiver : IDisposable
                 _provider.ServiceId.AsString(),
                 SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication);
 
-            // Advertise SDP service name attribute (0x0100) so Android discovers it reliably.
-            var sdpWriter = new DataWriter();
-            sdpWriter.WriteByte(0x25); // String type
-            var nameBytes = Encoding.UTF8.GetBytes("OneUIWidget Battery Sync");
-            sdpWriter.WriteByte((byte)nameBytes.Length);
-            sdpWriter.WriteBytes(nameBytes);
-            _provider.SdpRawAttributes.Add(0x0100, sdpWriter.DetachBuffer());
-
-            _provider.StartAdvertising(_listener, true);
+            _provider.StartAdvertising(_listener);
+            Status = "BT-приёмник активен";
         }
-        catch
+        catch (Exception ex)
         {
-            // PC may not have Bluetooth hardware or Bluetooth is off; ignore gracefully.
+            Status = $"BT ошибка: {ex.Message}";
         }
     }
 

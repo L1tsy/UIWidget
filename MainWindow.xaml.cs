@@ -165,7 +165,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            PhoneArc.ToolTip = "Телефон не синхронизирован (ПКМ по иконке в трее → URL для телефона или Bluetooth)";
+            PhoneArc.ToolTip = $"Телефон не синхронизирован ({_batteryService.BluetoothStatus})";
         }
 
         HeadphonesArc.UpdateValue(snap.HasHeadphonesBattery ? snap.HeadphonesPercent : null, false);

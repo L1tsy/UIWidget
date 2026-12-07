@@ -23,8 +23,8 @@ public sealed class ScreenTimeTracker : IDisposable
 
     private static readonly HashSet<string> IgnoredProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Idle", "System", "LockApp", "SearchHost", "ShellExperienceHost",
-        "StartMenuExperienceHost", "OneUIWidget"
+        "Idle", "System", "LockApp", "SearchHost", "ShellHost",
+        "ShellExperienceHost", "StartMenuExperienceHost", "OneUIWidget"
     };
 
     private static readonly Dictionary<string, string> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)

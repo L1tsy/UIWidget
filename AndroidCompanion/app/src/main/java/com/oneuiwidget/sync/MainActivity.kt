@@ -138,7 +138,23 @@ class MainActivity : Activity() {
             devices.map { "${it.name ?: "Без имени"} (${it.address})" }
         }
 
-        deviceSpinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, labels) {
+            override fun getView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val v = super.getView(position, convertView, parent) as TextView
+                v.setTextColor(android.graphics.Color.WHITE)
+                v.textSize = 15f
+                return v
+            }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: android.view.ViewGroup): View {
+                val v = super.getDropDownView(position, convertView, parent) as TextView
+                v.setTextColor(android.graphics.Color.WHITE)
+                v.setBackgroundColor(android.graphics.Color.parseColor("#222024"))
+                v.setPadding(32, 24, 32, 24)
+                return v
+            }
+        }
+        deviceSpinner.adapter = adapter
 
         val savedAddr = BatteryBluetoothSender.getSelectedDeviceAddress(this)
         val idx = devices.indexOfFirst { it.address == savedAddr }

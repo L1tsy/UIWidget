@@ -66,6 +66,8 @@ public sealed class DeviceBatteryService : IDisposable
     private TcpListener? _listener;
     private readonly BluetoothPhoneReceiver _btReceiver;
 
+    public string BluetoothStatus => _btReceiver.Status;
+
     public event Action? PhoneBatteryUpdated;
 
     public DeviceBatteryService(WidgetConfig config)
