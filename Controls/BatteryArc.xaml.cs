@@ -15,8 +15,9 @@ public partial class BatteryArc : WpfUserControl
     private bool _closedRing;
     private bool _dotted;
     private double _strokeThickness = 5.5;
-    private int? _lastPercent;
+    private int? _lastPercent = -999;
     private bool _lastCharging;
+    private bool _forceRedraw = true;
 
     public BatteryArc()
     {
@@ -57,7 +58,8 @@ public partial class BatteryArc : WpfUserControl
         }
 
         RebuildTrack();
-        UpdateValue(_lastPercent, _lastCharging);
+        _forceRedraw = true;
+        UpdateValue(_lastPercent == -999 ? null : _lastPercent, _lastCharging);
     }
 
     private void RebuildTrack()
@@ -74,6 +76,10 @@ public partial class BatteryArc : WpfUserControl
 
     public void UpdateValue(int? percent, bool isCharging)
     {
+        if (!_forceRedraw && percent == _lastPercent && isCharging == _lastCharging)
+            return;
+
+        _forceRedraw = false;
         _lastPercent = percent;
         _lastCharging = isCharging;
         if (!percent.HasValue)

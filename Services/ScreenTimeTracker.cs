@@ -56,6 +56,8 @@ public sealed class ScreenTimeTracker : IDisposable
     private readonly Dictionary<string, string> _descriptionCache = new(StringComparer.OrdinalIgnoreCase);
     private DailyScreenTime _data;
     private DateTime _lastTickUtc;
+    private IntPtr _lastHwnd;
+    private string? _lastAppName;
     private int _saveCounter;
     private readonly System.Threading.Timer _tickTimer;
 
@@ -132,6 +134,9 @@ public sealed class ScreenTimeTracker : IDisposable
     private string? ResolveActiveAppName(IntPtr hwnd)
     {
         if (hwnd == IntPtr.Zero) return null;
+        if (hwnd == _lastHwnd) return _lastAppName;
+
+        string? resolved = null;
         try
         {
             GetWindowThreadProcessId(hwnd, out uint pid);
@@ -148,22 +153,27 @@ public sealed class ScreenTimeTracker : IDisposable
                 {
                     using var childProc = Process.GetProcessById((int)realPid);
                     name = childProc.ProcessName;
-                    return GetPrettyProcessName(childProc, name);
+                    resolved = IgnoredProcesses.Contains(name) ? null : GetPrettyProcessName(childProc, name);
                 }
-
-                var title = GetWindowTitleText(hwnd);
-                return string.IsNullOrWhiteSpace(title) ? null : title;
+                else
+                {
+                    var title = GetWindowTitleText(hwnd);
+                    resolved = string.IsNullOrWhiteSpace(title) ? null : title;
+                }
             }
-
-            if (string.IsNullOrWhiteSpace(name) || IgnoredProcesses.Contains(name))
-                return null;
-
-            return GetPrettyProcessName(proc, name);
+            else if (!string.IsNullOrWhiteSpace(name) && !IgnoredProcesses.Contains(name))
+            {
+                resolved = GetPrettyProcessName(proc, name);
+            }
         }
         catch
         {
-            return null;
+            resolved = null;
         }
+
+        _lastHwnd = hwnd;
+        _lastAppName = resolved;
+        return resolved;
     }
 
     private string GetPrettyProcessName(Process proc, string rawName)

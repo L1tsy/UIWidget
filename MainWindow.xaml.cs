@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     private bool _wasVisible = true;
     private DateTime _lastBatteryPollUtc = DateTime.MinValue;
     private DateTime _lastMediaPollUtc = DateTime.MinValue;
+    private int _lastRenderedMinute = -1;
 
     private bool _isDragging;
     private WpfPoint _dragStartScreen;
@@ -173,6 +174,9 @@ public partial class MainWindow : Window
     private void RefreshClock()
     {
         var now = DateTime.Now;
+        if (now.Minute == _lastRenderedMinute) return;
+        _lastRenderedMinute = now.Minute;
+
         ClockText.Text = now.ToString("HH:mm");
         var ru = CultureInfo.GetCultureInfo("ru-RU");
         var day = ru.DateTimeFormat.GetAbbreviatedDayName(now.DayOfWeek);

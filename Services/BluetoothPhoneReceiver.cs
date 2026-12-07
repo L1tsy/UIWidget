@@ -68,6 +68,10 @@ public sealed class BluetoothPhoneReceiver : IDisposable
             {
                 var text = reader.ReadString(bytesRead).Trim();
                 ParsePayload(text, remoteHost);
+
+                using var writer = new DataWriter(socket.OutputStream);
+                writer.WriteString("OK\n");
+                await writer.StoreAsync();
             }
         }
         catch

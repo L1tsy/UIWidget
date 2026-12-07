@@ -72,12 +72,20 @@ object BatteryBluetoothSender {
                     target.createRfcommSocketToServiceRecord(SERVICE_UUID)
                 }
                 socket.connect()
-                socket.outputStream.use { out ->
-                    out.write(payload)
-                    out.flush()
-                }
+                socket.outputStream.write(payload)
+                socket.outputStream.flush()
+
+                // Wait briefly for Windows "OK" ACK to guarantee delivery before closing.
+                val ackBuf = ByteArray(16)
+                val read = try {
+                    socket.inputStream.read(ackBuf)
+                } catch (_: Exception) { 0 }
                 socket.close()
-                return true to "Отправлено на ${target.name ?: target.address}: $pct%"
+
+                val ack = if (read > 0) String(ackBuf, 0, read, Charsets.UTF_8).trim() else ""
+                val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+                val prefix = if (ack.startsWith("OK")) "Подтверждено ПК" else "Отправлено"
+                return true to "$time · $prefix: $pct% (${target.name ?: target.address})"
             } catch (e: Exception) {
                 lastError = e.message ?: e.javaClass.simpleName
             }
