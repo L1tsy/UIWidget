@@ -24,7 +24,8 @@ public sealed class ScreenTimeTracker : IDisposable
     private static readonly HashSet<string> IgnoredProcesses = new(StringComparer.OrdinalIgnoreCase)
     {
         "Idle", "System", "LockApp", "SearchHost", "ShellHost",
-        "ShellExperienceHost", "StartMenuExperienceHost", "OneUIWidget", "UIWidget"
+        "ShellExperienceHost", "StartMenuExperienceHost",
+        "OneUIWidget", "OneUI Widget", "UIWidget", "UI Widget"
     };
 
     private static readonly Dictionary<string, string> FriendlyNames = new(StringComparer.OrdinalIgnoreCase)
@@ -64,6 +65,17 @@ public sealed class ScreenTimeTracker : IDisposable
     public ScreenTimeTracker()
     {
         _data = StateStorage.LoadTodayScreenTime();
+        bool removed = false;
+        foreach (var key in _data.AppSeconds.Keys.Where(k => IgnoredProcesses.Contains(k)).ToList())
+        {
+            _data.AppSeconds.Remove(key);
+            removed = true;
+        }
+        if (removed)
+        {
+            StateStorage.SaveScreenTime(_data);
+        }
+
         _lastTickUtc = DateTime.UtcNow;
 
         // 1-second accurate tick (GetForegroundWindow takes microseconds and keeps CPU ~0%).
