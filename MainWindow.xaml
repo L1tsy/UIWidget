@@ -71,6 +71,22 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
+                <!-- Subtle Liquid Glass specular sheen overlay (visible in macOS theme) -->
+                <Border x:Name="GlassSheen"
+                        Grid.RowSpan="2"
+                        CornerRadius="22"
+                        IsHitTestVisible="False"
+                        Visibility="Collapsed">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#44FFFFFF" Offset="0.0" />
+                            <GradientStop Color="#0CFFFFFF" Offset="0.35" />
+                            <GradientStop Color="#00FFFFFF" Offset="0.65" />
+                            <GradientStop Color="#22FFFFFF" Offset="1.0" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+
                 <!-- Top Row: Main Section + Screen Time Section -->
                 <Grid Grid.Row="0">
                     <!-- Main Section: Clock + Date + 3 Battery Arcs -->
@@ -246,11 +262,13 @@
 
                             <!-- Top: Screen time header -->
                             <StackPanel Grid.Row="0">
-                                <TextBlock Text="Время экр."
+                                <TextBlock x:Name="ScreenTimeHeaderText"
+                                           Text="Экранное время"
                                            Foreground="#B3FFFFFF"
                                            FontFamily="Segoe UI Variable Text, Segoe UI"
                                            FontSize="13"
-                                           FontWeight="Medium" />
+                                           FontWeight="Medium"
+                                           TextTrimming="CharacterEllipsis" />
                                 <TextBlock x:Name="TotalScreenTimeText"
                                            Text="0 мин"
                                            Foreground="#F5FFFFFF"
