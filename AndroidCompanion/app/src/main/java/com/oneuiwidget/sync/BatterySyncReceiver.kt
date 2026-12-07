@@ -8,10 +8,6 @@ import android.content.Context
 import android.content.Intent
 import kotlin.concurrent.thread
 
-/**
- * Listens for Bluetooth connection or battery changes and pushes the phone's
- * battery over Bluetooth RFCOMM only when Bluetooth is enabled and the PC is reachable.
- */
 class BatterySyncReceiver : BroadcastReceiver() {
     @SuppressLint("MissingPermission")
     override fun onReceive(context: Context, intent: Intent) {

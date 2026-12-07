@@ -2,6 +2,7 @@ package com.oneuiwidget.sync
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.content.Context
 import android.content.Intent
@@ -10,8 +11,9 @@ import android.os.BatteryManager
 import java.util.UUID
 
 object BatteryBluetoothSender {
-    // Matches BluetoothPhoneReceiver.ServiceUuid in OneUIWidget
     val SERVICE_UUID: UUID = UUID.fromString("e8e10f95-1a70-4b27-9ccf-020102030405")
+    private const val PREFS_NAME = "oneui_sync_prefs"
+    private const val KEY_DEVICE_ADDR = "selected_pc_addr"
 
     fun readPhoneBattery(context: Context): Pair<Int, Boolean> {
         val status = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
@@ -22,29 +24,65 @@ object BatteryBluetoothSender {
         return pct to (plugged != 0)
     }
 
+    fun saveSelectedDeviceAddress(context: Context, address: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_DEVICE_ADDR, address)
+            .apply()
+    }
+
+    fun getSelectedDeviceAddress(context: Context): String? {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_DEVICE_ADDR, null)
+    }
+
     @SuppressLint("MissingPermission")
-    fun sendToPairedPc(context: Context, pcBluetoothNameContains: String = ""): Boolean {
-        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return false
-        val target: BluetoothDevice = adapter.bondedDevices.firstOrNull { device ->
-            pcBluetoothNameContains.isBlank() ||
-                (device.name?.contains(pcBluetoothNameContains, ignoreCase = true) == true)
-        } ?: return false
+    fun getPairedDevicesSorted(context: Context): List<BluetoothDevice> {
+        val adapter = BluetoothAdapter.getDefaultAdapter() ?: return emptyList()
+        if (!adapter.isEnabled) return emptyList()
+        return adapter.bondedDevices
+            .sortedByDescending { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER }
+    }
+
+    @SuppressLint("MissingPermission")
+    fun sendToPairedPc(context: Context): Pair<Boolean, String> {
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+            ?: return false to "Bluetooth не найден"
+        if (!adapter.isEnabled)
+            return false to "Bluetooth выключен"
+
+        val savedAddr = getSelectedDeviceAddress(context)
+        val devices = getPairedDevicesSorted(context)
+        val target: BluetoothDevice = devices.firstOrNull { it.address == savedAddr }
+            ?: devices.firstOrNull { it.bluetoothClass?.majorDeviceClass == BluetoothClass.Device.Major.COMPUTER }
+            ?: devices.firstOrNull()
+            ?: return false to "Нет сопряжённых устройств Bluetooth"
 
         val (pct, charging) = readPhoneBattery(context)
         val payload = """{"battery":$pct,"charging":$charging}""".toByteArray(Charsets.UTF_8)
 
-        return try {
-            val socket = target.createRfcommSocketToServiceRecord(SERVICE_UUID)
-            adapter.cancelDiscovery()
-            socket.connect()
-            socket.outputStream.use { out ->
-                out.write(payload)
-                out.flush()
+        adapter.cancelDiscovery()
+
+        var lastError = ""
+        for (insecure in listOf(false, true)) {
+            try {
+                val socket = if (insecure) {
+                    target.createInsecureRfcommSocketToServiceRecord(SERVICE_UUID)
+                } else {
+                    target.createRfcommSocketToServiceRecord(SERVICE_UUID)
+                }
+                socket.connect()
+                socket.outputStream.use { out ->
+                    out.write(payload)
+                    out.flush()
+                }
+                socket.close()
+                return true to "Отправлено на ${target.name ?: target.address}: $pct%"
+            } catch (e: Exception) {
+                lastError = e.message ?: e.javaClass.simpleName
             }
-            socket.close()
-            true
-        } catch (_: Exception) {
-            false
         }
+
+        return false to "Не удалось подключиться к ${target.name ?: target.address}: $lastError"
     }
 }
