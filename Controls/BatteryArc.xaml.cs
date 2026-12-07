@@ -10,11 +10,21 @@ namespace OneUIWidget.Controls;
 
 public partial class BatteryArc : WpfUserControl
 {
+    private WpfColor _accentColor = WpfColor.FromRgb(0, 216, 102);
+    private int? _lastPercent;
+    private bool _lastCharging;
+
     public BatteryArc()
     {
         InitializeComponent();
         TrackPath.Data = BuildArcGeometry(27, 27, 22, 135, 270);
         UpdateValue(null, false);
+    }
+
+    public void SetAccentColor(WpfColor color)
+    {
+        _accentColor = color;
+        UpdateValue(_lastPercent, _lastCharging);
     }
 
     public string IconData
@@ -24,6 +34,8 @@ public partial class BatteryArc : WpfUserControl
 
     public void UpdateValue(int? percent, bool isCharging)
     {
+        _lastPercent = percent;
+        _lastCharging = isCharging;
         if (!percent.HasValue)
         {
             FillPath.Data = null;
@@ -43,15 +55,15 @@ public partial class BatteryArc : WpfUserControl
         IconPath.Opacity = 1.0;
     }
 
-    private static WpfBrush GetArcBrush(int pct, bool isCharging)
+    private WpfBrush GetArcBrush(int pct, bool isCharging)
     {
         if (isCharging)
-            return new SolidColorBrush(WpfColor.FromRgb(0, 230, 118));
+            return new SolidColorBrush(_accentColor);
         if (pct <= 15)
             return new SolidColorBrush(WpfColor.FromRgb(255, 82, 82));
         if (pct <= 30)
             return new SolidColorBrush(WpfColor.FromRgb(255, 179, 0));
-        return new SolidColorBrush(WpfColor.FromRgb(0, 216, 102));
+        return new SolidColorBrush(_accentColor);
     }
 
     private static Geometry BuildArcGeometry(double cx, double cy, double r, double startAngleDeg, double sweepAngleDeg)

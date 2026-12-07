@@ -43,6 +43,18 @@
                         <MenuItem Tag="1.25" Header="125%" Click="CtxScale_Click" />
                         <MenuItem Tag="1.5" Header="150%" Click="CtxScale_Click" />
                     </MenuItem>
+                    <MenuItem x:Name="CtxThemeMenu" Header="Стиль">
+                        <MenuItem Tag="oneui" Header="One UI (Samsung)" Click="CtxTheme_Click" />
+                        <MenuItem Tag="macos" Header="macOS (Sonoma)" Click="CtxTheme_Click" />
+                        <MenuItem Tag="win11" Header="Windows 11 Fluent" Click="CtxTheme_Click" />
+                        <MenuItem Tag="nothing" Header="Nothing OS" Click="CtxTheme_Click" />
+                        <MenuItem x:Name="CtxLinuxThemeMenu" Header="Linux">
+                            <MenuItem Tag="linux-ubuntu" Header="Ubuntu (Yaru)" Click="CtxTheme_Click" />
+                            <MenuItem Tag="linux-fedora" Header="Fedora (Adwaita)" Click="CtxTheme_Click" />
+                            <MenuItem Tag="linux-debian" Header="Debian" Click="CtxTheme_Click" />
+                            <MenuItem Tag="linux-cachyos" Header="CachyOS / Arch" Click="CtxTheme_Click" />
+                        </MenuItem>
+                    </MenuItem>
                     <Separator />
                     <MenuItem x:Name="CtxToggleExpandItem" Header="Открыть / скрыть время экрана" Click="CtxToggleExpandItem_Click" />
                     <MenuItem Header="Обновить данные" Click="RefreshButton_Click" />

@@ -11,6 +11,7 @@ public sealed class WidgetConfig
     public bool SnapToEdges { get; set; } = true;
     public double Scale { get; set; } = 1.0;
     public bool ShowMiniPlayer { get; set; }
+    public string Theme { get; set; } = "oneui";
     public string? LastInstalledAssetUpdatedAt { get; set; }
     public int PhoneHttpPort { get; set; } = 18765;
     public int? LastPhoneBattery { get; set; }

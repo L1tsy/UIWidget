@@ -86,6 +86,7 @@ public partial class MainWindow : Window
         };
 
         ApplyScaleAndMiniPlayer(save: false);
+        ApplyTheme(_config.Theme, save: false);
         RestorePosition();
         InitTrayIcon();
 
@@ -671,6 +672,93 @@ public partial class MainWindow : Window
                 item.IsChecked = Math.Abs(val - CurrentScale) < 0.01;
             }
         }
+
+        UpdateThemeMenuChecks(CtxThemeMenu, _config.Theme);
+    }
+
+    private static void UpdateThemeMenuChecks(System.Windows.Controls.MenuItem parent, string activeTheme)
+    {
+        foreach (var item in parent.Items.OfType<System.Windows.Controls.MenuItem>())
+        {
+            if (item.Items.Count > 0)
+            {
+                UpdateThemeMenuChecks(item, activeTheme);
+            }
+            else if (item.Tag is string tag)
+            {
+                item.IsChecked = string.Equals(tag, activeTheme, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    private void CtxTheme_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem item && item.Tag is string themeId)
+        {
+            ApplyTheme(themeId, save: true);
+        }
+    }
+
+    private void ApplyTheme(string themeId, bool save)
+    {
+        _config.Theme = themeId;
+
+        (WpfColor bg, WpfColor border, double radius, WpfColor accent) = themeId switch
+        {
+            "macos" => (
+                WpfColor.FromArgb(148, 30, 30, 36),
+                WpfColor.FromArgb(72, 255, 255, 255),
+                22,
+                WpfColor.FromRgb(48, 209, 88)),
+            "win11" => (
+                WpfColor.FromArgb(172, 32, 32, 36),
+                WpfColor.FromArgb(56, 255, 255, 255),
+                12,
+                WpfColor.FromRgb(0, 120, 212)),
+            "nothing" => (
+                WpfColor.FromArgb(205, 10, 10, 12),
+                WpfColor.FromArgb(64, 255, 255, 255),
+                24,
+                WpfColor.FromRgb(255, 42, 42)),
+            "linux-ubuntu" => (
+                WpfColor.FromArgb(148, 44, 0, 30),
+                WpfColor.FromArgb(64, 233, 84, 32),
+                18,
+                WpfColor.FromRgb(233, 84, 32)),
+            "linux-fedora" => (
+                WpfColor.FromArgb(148, 28, 36, 52),
+                WpfColor.FromArgb(64, 81, 162, 218),
+                16,
+                WpfColor.FromRgb(81, 162, 218)),
+            "linux-debian" => (
+                WpfColor.FromArgb(148, 28, 25, 32),
+                WpfColor.FromArgb(64, 215, 10, 83),
+                16,
+                WpfColor.FromRgb(215, 10, 83)),
+            "linux-cachyos" => (
+                WpfColor.FromArgb(148, 24, 28, 42),
+                WpfColor.FromArgb(68, 0, 191, 165),
+                16,
+                WpfColor.FromRgb(0, 212, 170)),
+            _ => (
+                WpfColor.FromArgb(120, 24, 23, 26),
+                WpfColor.FromArgb(51, 255, 255, 255),
+                28,
+                WpfColor.FromRgb(0, 216, 102))
+        };
+
+        RootCard.Background = new SolidColorBrush(bg);
+        RootCard.BorderBrush = new SolidColorBrush(border);
+        RootCard.CornerRadius = new CornerRadius(radius);
+
+        LaptopArc.SetAccentColor(accent);
+        PhoneArc.SetAccentColor(accent);
+        HeadphonesArc.SetAccentColor(accent);
+
+        if (save)
+        {
+            StateStorage.SaveConfig(_config);
+        }
     }
 
     private void CtxMiniPlayerItem_Click(object sender, RoutedEventArgs e)
@@ -891,10 +979,11 @@ public partial class MainWindow : Window
         var ip = GetLocalIPv4() ?? "IP_ВАШЕГО_ПК";
         var url = $"http://{ip}:{_config.PhoneHttpPort}/phone?battery=85&charging=false";
         System.Windows.MessageBox.Show(
-            $"Чтобы телефон передавал заряд по Wi-Fi (например, через MacroDroid или Режимы и сценарии):\n\n" +
-            $"Отправляйте GET/POST запрос на:\n{url}\n\n" +
-            $"Или POST JSON: {{\"battery\": 85, \"charging\": false}}",
-            "Синхронизация телефона — OneUI Widget",
+            $"Android: используйте приложение OneUIBatterySync.apk (по Bluetooth, без Wi-Fi) или MacroDroid.\n\n" +
+            $"iPhone (iOS): откройте встроенное приложение «Команды» (Shortcuts) → Автоматизация →\n" +
+            $"Уровень заряда (или Зарядное устройство) → действие «Получить содержимое URL»:\n{url}\n" +
+            $"(вместо 85 подставьте переменную «Уровень заряда»).",
+            "Синхронизация Android / iPhone — OneUI Widget",
             MessageBoxButton.OK,
             MessageBoxImage.Information);
     }
