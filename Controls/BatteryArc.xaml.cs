@@ -3,6 +3,7 @@ using System.Windows.Media;
 using WpfUserControl = System.Windows.Controls.UserControl;
 using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
+using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfPoint = System.Windows.Point;
 using WpfSize = System.Windows.Size;
 
@@ -11,20 +12,59 @@ namespace OneUIWidget.Controls;
 public partial class BatteryArc : WpfUserControl
 {
     private WpfColor _accentColor = WpfColor.FromRgb(0, 216, 102);
+    private bool _closedRing;
+    private bool _dotted;
+    private double _strokeThickness = 5.5;
     private int? _lastPercent;
     private bool _lastCharging;
 
     public BatteryArc()
     {
         InitializeComponent();
-        TrackPath.Data = BuildArcGeometry(27, 27, 22, 135, 270);
+        RebuildTrack();
         UpdateValue(null, false);
     }
 
-    public void SetAccentColor(WpfColor color)
+    public void SetThemeStyle(WpfColor color, bool closedRing, bool dotted, double thickness, WpfFontFamily font)
     {
         _accentColor = color;
+        _closedRing = closedRing;
+        _dotted = dotted;
+        _strokeThickness = thickness;
+        PercentText.FontFamily = font;
+
+        TrackPath.StrokeThickness = thickness;
+        FillPath.StrokeThickness = thickness;
+
+        if (dotted)
+        {
+            var dash = new DoubleCollection { 1.0, 1.6 };
+            TrackPath.StrokeDashArray = dash;
+            FillPath.StrokeDashArray = dash;
+            TrackPath.StrokeStartLineCap = PenLineCap.Flat;
+            TrackPath.StrokeEndLineCap = PenLineCap.Flat;
+            FillPath.StrokeStartLineCap = PenLineCap.Flat;
+            FillPath.StrokeEndLineCap = PenLineCap.Flat;
+        }
+        else
+        {
+            TrackPath.StrokeDashArray = null;
+            FillPath.StrokeDashArray = null;
+            TrackPath.StrokeStartLineCap = PenLineCap.Round;
+            TrackPath.StrokeEndLineCap = PenLineCap.Round;
+            FillPath.StrokeStartLineCap = PenLineCap.Round;
+            FillPath.StrokeEndLineCap = PenLineCap.Round;
+        }
+
+        RebuildTrack();
         UpdateValue(_lastPercent, _lastCharging);
+    }
+
+    private void RebuildTrack()
+    {
+        double start = _closedRing ? -90 : 135;
+        double sweep = _closedRing ? 359.5 : 270;
+        TrackPath.Data = BuildArcGeometry(27, 27, 22, start, sweep);
     }
 
     public string IconData
@@ -46,9 +86,11 @@ public partial class BatteryArc : WpfUserControl
         }
 
         int pct = Math.Clamp(percent.Value, 0, 100);
-        double sweep = 270.0 * (pct / 100.0);
+        double maxSweep = _closedRing ? 359.5 : 270.0;
+        double start = _closedRing ? -90.0 : 135.0;
+        double sweep = maxSweep * (pct / 100.0);
 
-        FillPath.Data = sweep > 1 ? BuildArcGeometry(27, 27, 22, 135, sweep) : null;
+        FillPath.Data = sweep > 1 ? BuildArcGeometry(27, 27, 22, start, sweep) : null;
         FillPath.Stroke = GetArcBrush(pct, isCharging);
         PercentText.Text = isCharging ? $"{pct}%⚡" : $"{pct}";
         PercentText.Foreground = new SolidColorBrush(WpfColor.FromArgb(245, 255, 255, 255));

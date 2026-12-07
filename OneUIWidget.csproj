@@ -19,4 +19,8 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);LinuxWidget\**;AndroidCompanion\**</DefaultItemExcludes>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Resource Include="Fonts\DotGothic16-Regular.ttf" />
+  </ItemGroup>
+
 </Project>
