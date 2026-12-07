@@ -9,6 +9,9 @@ public sealed class WidgetConfig
     public double? Top { get; set; }
     public bool IsLocked { get; set; }
     public bool SnapToEdges { get; set; } = true;
+    public double Scale { get; set; } = 1.0;
+    public bool ShowMiniPlayer { get; set; }
+    public string? LastInstalledAssetUpdatedAt { get; set; }
     public int PhoneHttpPort { get; set; } = 18765;
     public int? LastPhoneBattery { get; set; }
     public bool LastPhoneCharging { get; set; }

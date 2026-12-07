@@ -26,7 +26,12 @@ public partial class MainWindow : Window
     private const double CollapsedWidth = 236;
     private const double PanelWidth = 260;
     private const double ExpandedWidth = CollapsedWidth + PanelWidth; // 496
-    private const double WidgetHeight = 210;
+    private const double BaseHeight = 210;
+    private const double MiniPlayerHeight = 64;
+
+    private double CurrentScale => Math.Clamp(_config.Scale, 0.5, 1.5);
+    private double CurrentLogicalWidth => _expandDirection == ExpandDirection.None ? CollapsedWidth : ExpandedWidth;
+    private double CurrentLogicalHeight => _config.ShowMiniPlayer ? BaseHeight + MiniPlayerHeight : BaseHeight;
 
     private enum ExpandDirection
     {
@@ -46,6 +51,8 @@ public partial class MainWindow : Window
     private readonly WidgetConfig _config;
     private readonly ScreenTimeTracker _screenTimeTracker;
     private readonly DeviceBatteryService _batteryService;
+    private readonly MediaPlayerService _mediaService;
+    private readonly UpdateService _updateService;
     private readonly DispatcherTimer _uiTimer;
 
     private IntPtr _hwnd;
@@ -53,6 +60,7 @@ public partial class MainWindow : Window
     private bool _isAnimating;
     private bool _wasVisible = true;
     private DateTime _lastBatteryPollUtc = DateTime.MinValue;
+    private DateTime _lastMediaPollUtc = DateTime.MinValue;
 
     private bool _isDragging;
     private WpfPoint _dragStartScreen;
@@ -70,11 +78,14 @@ public partial class MainWindow : Window
         _config = StateStorage.LoadConfig();
         _screenTimeTracker = new ScreenTimeTracker();
         _batteryService = new DeviceBatteryService(_config);
+        _mediaService = new MediaPlayerService();
+        _updateService = new UpdateService();
         _batteryService.PhoneBatteryUpdated += () =>
         {
             Dispatcher.BeginInvoke(RefreshBatteries);
         };
 
+        ApplyScaleAndMiniPlayer(save: false);
         RestorePosition();
         InitTrayIcon();
 
@@ -132,6 +143,26 @@ public partial class MainWindow : Window
         if (_expandDirection != ExpandDirection.None)
         {
             RefreshScreenTime();
+        }
+
+        if (_config.ShowMiniPlayer && (wokeUp || (DateTime.UtcNow - _lastMediaPollUtc) >= TimeSpan.FromSeconds(2)))
+        {
+            _ = RefreshMediaAsync();
+        }
+    }
+
+    private async Task RefreshMediaAsync()
+    {
+        _lastMediaPollUtc = DateTime.UtcNow;
+        var info = await _mediaService.GetCurrentTrackAsync();
+        TrackTitleText.Text = info.Title;
+        TrackArtistText.Text = info.Artist;
+        TrackArtistText.Visibility = string.IsNullOrWhiteSpace(info.Artist) ? Visibility.Collapsed : Visibility.Visible;
+
+        PlayPauseBtn.ApplyTemplate();
+        if (PlayPauseBtn.Template.FindName("PlayPauseIcon", PlayPauseBtn) is TextBlock icon)
+        {
+            icon.Text = info.IsPlaying ? "⏸" : "▶";
         }
     }
 
@@ -313,10 +344,35 @@ public partial class MainWindow : Window
         }
         AnimateRefreshIcon();
 
+        if (_config.ShowMiniPlayer)
+        {
+            _ = RefreshMediaAsync();
+        }
         if (await _batteryService.RequestPhoneBatteryAsync())
         {
             RefreshBatteries();
         }
+    }
+
+    private async void PrevTrackBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _mediaService.PreviousAsync();
+        await Task.Delay(250);
+        await RefreshMediaAsync();
+    }
+
+    private async void PlayPauseBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _mediaService.PlayPauseAsync();
+        await Task.Delay(150);
+        await RefreshMediaAsync();
+    }
+
+    private async void NextTrackBtn_Click(object sender, RoutedEventArgs e)
+    {
+        await _mediaService.NextAsync();
+        await Task.Delay(250);
+        await RefreshMediaAsync();
     }
 
     private void AnimateRefreshIcon()
@@ -348,10 +404,11 @@ public partial class MainWindow : Window
         }
 
         var preferred = GetAvailableExpandDirection();
+        double scale = CurrentScale;
         if (preferred == ExpandDirection.Right)
         {
             _expandDirection = ExpandDirection.Right;
-            Width = ExpandedWidth;
+            Width = ExpandedWidth * scale;
             RootCard.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
             MainSection.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
             SectionDivider.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
@@ -365,8 +422,8 @@ public partial class MainWindow : Window
         else if (preferred == ExpandDirection.Left)
         {
             _expandDirection = ExpandDirection.Left;
-            Left -= PanelWidth;
-            Width = ExpandedWidth;
+            Left -= PanelWidth * scale;
+            Width = ExpandedWidth * scale;
             RootCard.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
             MainSection.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
             SectionDivider.HorizontalAlignment = System.Windows.HorizontalAlignment.Right;
@@ -385,12 +442,14 @@ public partial class MainWindow : Window
 
     private ExpandDirection GetAvailableExpandDirection()
     {
-        double mainLeft = _expandDirection == ExpandDirection.Left ? Left + PanelWidth : Left;
-        var workArea = Win32DesktopHelper.GetMonitorWorkAreaWpf(this, mainLeft, Top, CollapsedWidth, WidgetHeight);
+        double scale = CurrentScale;
+        double mainLeft = _expandDirection == ExpandDirection.Left ? Left + PanelWidth * scale : Left;
+        var workArea = Win32DesktopHelper.GetMonitorWorkAreaWpf(
+            this, mainLeft, Top, CollapsedWidth * scale, CurrentLogicalHeight * scale);
 
-        if (mainLeft + ExpandedWidth <= workArea.Right)
+        if (mainLeft + ExpandedWidth * scale <= workArea.Right)
             return ExpandDirection.Right;
-        if (mainLeft - PanelWidth >= workArea.Left)
+        if (mainLeft - PanelWidth * scale >= workArea.Left)
             return ExpandDirection.Left;
         return ExpandDirection.None;
     }
@@ -488,9 +547,10 @@ public partial class MainWindow : Window
         };
         widthAnim.Completed += (_, _) =>
         {
+            double scale = CurrentScale;
             if (closingDir == ExpandDirection.Left)
             {
-                Left += PanelWidth;
+                Left += PanelWidth * scale;
             }
 
             _expandDirection = ExpandDirection.None;
@@ -500,7 +560,7 @@ public partial class MainWindow : Window
 
             RootCard.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
             MainSection.HorizontalAlignment = System.Windows.HorizontalAlignment.Left;
-            Width = CollapsedWidth;
+            Width = CollapsedWidth * scale;
             _isAnimating = false;
             UpdateExpandArrowPreview();
         };
@@ -568,7 +628,9 @@ public partial class MainWindow : Window
         const double snapThreshold = 26;
         const double gridStep = 12;
 
-        var work = Win32DesktopHelper.GetMonitorWorkAreaWpf(this, Left, Top, Width, WidgetHeight);
+        double winW = CurrentLogicalWidth * CurrentScale;
+        double winH = CurrentLogicalHeight * CurrentScale;
+        var work = Win32DesktopHelper.GetMonitorWorkAreaWpf(this, Left, Top, winW, winH);
 
         double snappedLeft = Left;
         double snappedTop = Top;
@@ -576,30 +638,112 @@ public partial class MainWindow : Window
         // Snap horizontally to left/right screen edges or 12px grid
         if (Math.Abs(Left - (work.Left + edgeMargin)) <= snapThreshold)
             snappedLeft = work.Left + edgeMargin;
-        else if (Math.Abs((Left + Width) - (work.Right - edgeMargin)) <= snapThreshold)
-            snappedLeft = work.Right - edgeMargin - Width;
+        else if (Math.Abs((Left + winW) - (work.Right - edgeMargin)) <= snapThreshold)
+            snappedLeft = work.Right - edgeMargin - winW;
         else
             snappedLeft = Math.Round(Left / gridStep) * gridStep;
 
         // Snap vertically to top/bottom screen edges or 12px grid
         if (Math.Abs(Top - (work.Top + edgeMargin)) <= snapThreshold)
             snappedTop = work.Top + edgeMargin;
-        else if (Math.Abs((Top + WidgetHeight) - (work.Bottom - edgeMargin)) <= snapThreshold)
-            snappedTop = work.Bottom - edgeMargin - WidgetHeight;
+        else if (Math.Abs((Top + winH) - (work.Bottom - edgeMargin)) <= snapThreshold)
+            snappedTop = work.Bottom - edgeMargin - winH;
         else
             snappedTop = Math.Round(Top / gridStep) * gridStep;
 
-        Left = Math.Clamp(snappedLeft, work.Left, Math.Max(work.Left, work.Right - Width));
-        Top = Math.Clamp(snappedTop, work.Top, Math.Max(work.Top, work.Bottom - WidgetHeight));
+        Left = Math.Clamp(snappedLeft, work.Left, Math.Max(work.Left, work.Right - winW));
+        Top = Math.Clamp(snappedTop, work.Top, Math.Max(work.Top, work.Bottom - winH));
     }
 
     private void WidgetContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         CtxLockItem.Header = _config.IsLocked ? "Открепить позицию" : "Закрепить позицию";
         CtxSnapItem.IsChecked = _config.SnapToEdges;
+        CtxMiniPlayerItem.IsChecked = _config.ShowMiniPlayer;
         CtxToggleExpandItem.Header = _expandDirection == ExpandDirection.None
             ? "Открыть время экрана"
             : "Скрыть время экрана";
+
+        foreach (var item in CtxScaleMenu.Items.OfType<System.Windows.Controls.MenuItem>())
+        {
+            if (double.TryParse(item.Tag?.ToString(), CultureInfo.InvariantCulture, out var val))
+            {
+                item.IsChecked = Math.Abs(val - CurrentScale) < 0.01;
+            }
+        }
+    }
+
+    private void CtxMiniPlayerItem_Click(object sender, RoutedEventArgs e)
+    {
+        _config.ShowMiniPlayer = CtxMiniPlayerItem.IsChecked;
+        ApplyScaleAndMiniPlayer(save: true);
+        if (_config.ShowMiniPlayer)
+        {
+            _ = RefreshMediaAsync();
+        }
+    }
+
+    private void CtxScale_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.MenuItem item &&
+            double.TryParse(item.Tag?.ToString(), CultureInfo.InvariantCulture, out var newScale))
+        {
+            _config.Scale = newScale;
+            ApplyScaleAndMiniPlayer(save: true);
+            UpdateExpandArrowPreview();
+        }
+    }
+
+    private void ApplyScaleAndMiniPlayer(bool save)
+    {
+        double scale = CurrentScale;
+        CardScale.ScaleX = scale;
+        CardScale.ScaleY = scale;
+
+        MiniPlayerSection.Visibility = _config.ShowMiniPlayer ? Visibility.Visible : Visibility.Collapsed;
+        RootCard.Height = CurrentLogicalHeight;
+        Width = CurrentLogicalWidth * scale;
+        Height = CurrentLogicalHeight * scale;
+
+        if (save)
+        {
+            StateStorage.SaveConfig(_config);
+        }
+    }
+
+    private async void CtxCheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        await CheckAndApplyUpdatesAsync();
+    }
+
+    private async Task CheckAndApplyUpdatesAsync()
+    {
+        var result = await _updateService.CheckForUpdateAsync(_config.LastInstalledAssetUpdatedAt);
+        if (!result.HasUpdate || string.IsNullOrWhiteSpace(result.DownloadUrl))
+        {
+            System.Windows.MessageBox.Show(result.Message, "OneUI Widget — Обновления", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var answer = System.Windows.MessageBox.Show(
+            "Доступна новая версия OneUI Widget на GitHub!\nСкачать и обновить сейчас?",
+            "OneUI Widget — Обновление",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+
+        if (answer != MessageBoxResult.Yes) return;
+
+        bool started = await _updateService.DownloadAndApplyUpdateAsync(result.DownloadUrl);
+        if (started)
+        {
+            _config.LastInstalledAssetUpdatedAt = result.UpdatedAtIso;
+            StateStorage.SaveConfig(_config);
+            Close();
+        }
+        else
+        {
+            System.Windows.MessageBox.Show("Не удалось скачать обновление.", "Ошибка", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void CtxLockItem_Click(object sender, RoutedEventArgs e)
@@ -671,7 +815,7 @@ public partial class MainWindow : Window
     private void SavePosition()
     {
         double mainLeft = _expandDirection == ExpandDirection.Left
-            ? Left + PanelWidth
+            ? Left + PanelWidth * CurrentScale
             : Left;
         _config.Left = mainLeft;
         _config.Top = Top;
@@ -726,6 +870,7 @@ public partial class MainWindow : Window
         menu.Items.Add(_autostartMenuItem);
 
         menu.Items.Add("URL для синхронизации телефона", null, (_, _) => ShowPhoneSyncInfo());
+        menu.Items.Add("Проверить обновления", null, (_, _) => Dispatcher.Invoke(() => _ = CheckAndApplyUpdatesAsync()));
         menu.Items.Add("Сбросить позицию", null, (_, _) => Dispatcher.Invoke(() =>
         {
             CollapsePanel();
