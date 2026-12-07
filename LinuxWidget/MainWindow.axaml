@@ -1,0 +1,114 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="OneUIWidget.Linux.MainWindow"
+        Title="OneUI Widget"
+        Width="236"
+        Height="210"
+        SystemDecorations="None"
+        TransparencyLevelHint="Transparent"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        CanResize="False">
+
+    <LayoutTransformControl x:Name="ScaleHost" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <Border x:Name="RootCard"
+                Width="236"
+                Height="210"
+                CornerRadius="28"
+                Background="#7818171A"
+                BorderBrush="#33FFFFFF"
+                BorderThickness="1"
+                ClipToBounds="True"
+                PointerPressed="RootCard_PointerPressed">
+            <Border.ContextMenu>
+                <ContextMenu x:Name="WidgetMenu">
+                    <MenuItem x:Name="MenuLockItem" Header="Закрепить позицию" Click="MenuLock_Click" />
+                    <MenuItem x:Name="MenuMiniPlayerItem" Header="Мини-плеер" Click="MenuMiniPlayer_Click" />
+                    <MenuItem Header="Размер">
+                        <MenuItem Tag="0.75" Header="75%" Click="MenuScale_Click" />
+                        <MenuItem Tag="1.0" Header="100%" Click="MenuScale_Click" />
+                        <MenuItem Tag="1.25" Header="125%" Click="MenuScale_Click" />
+                        <MenuItem Tag="1.5" Header="150%" Click="MenuScale_Click" />
+                    </MenuItem>
+                    <MenuItem Header="Стиль">
+                        <MenuItem Tag="oneui" Header="One UI (Samsung)" Click="MenuTheme_Click" />
+                        <MenuItem Tag="macos" Header="macOS (Sonoma)" Click="MenuTheme_Click" />
+                        <MenuItem Tag="win11" Header="Windows 11 Fluent" Click="MenuTheme_Click" />
+                        <MenuItem Tag="nothing" Header="Nothing OS" Click="MenuTheme_Click" />
+                        <MenuItem Header="Linux">
+                            <MenuItem Tag="linux-ubuntu" Header="Ubuntu (Yaru)" Click="MenuTheme_Click" />
+                            <MenuItem Tag="linux-fedora" Header="Fedora (Adwaita)" Click="MenuTheme_Click" />
+                            <MenuItem Tag="linux-debian" Header="Debian" Click="MenuTheme_Click" />
+                            <MenuItem Tag="linux-cachyos" Header="CachyOS / Arch" Click="MenuTheme_Click" />
+                        </MenuItem>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Открыть / скрыть время экрана" Click="ExpandBtn_Click" />
+                    <MenuItem Header="Обновить" Click="RefreshBtn_Click" />
+                    <Separator />
+                    <MenuItem Header="Выход" Click="MenuExit_Click" />
+                </ContextMenu>
+            </Border.ContextMenu>
+
+            <Grid RowDefinitions="208,Auto">
+                <Grid Grid.Row="0">
+                    <Grid x:Name="MainSection" Width="234" Height="208" HorizontalAlignment="Left">
+                        <Grid Margin="18,15,18,14" RowDefinitions="Auto,*,Auto">
+                            <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="ClockText" Text="05:45" FontSize="36" FontWeight="SemiBold" Foreground="#F5FFFFFF" />
+                                    <TextBlock x:Name="DateText" Text="Пн, 7 дек" FontSize="13" Foreground="#B3FFFFFF" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Spacing="6">
+                                    <Button x:Name="RefreshBtn" Width="26" Height="26" CornerRadius="13" Background="#22FFFFFF" Foreground="#F0FFFFFF" Content="↻" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="RefreshBtn_Click" />
+                                    <Button x:Name="ExpandBtn" Width="26" Height="26" CornerRadius="13" Background="#22FFFFFF" Foreground="#F0FFFFFF" Content="›" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="ExpandBtn_Click" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Grid Grid.Row="2" ColumnDefinitions="*,*,*">
+                                <StackPanel Grid.Column="0" HorizontalAlignment="Center" Spacing="4">
+                                    <Arc x:Name="LaptopArc" Width="46" Height="46" StartAngle="135" SweepAngle="270" Stroke="#00D866" StrokeThickness="5" StrokeLineCap="Round" />
+                                    <TextBlock x:Name="LaptopText" Text="100" FontSize="14" FontWeight="SemiBold" Foreground="#F5FFFFFF" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" HorizontalAlignment="Center" Spacing="4">
+                                    <Arc x:Name="PhoneArc" Width="46" Height="46" StartAngle="135" SweepAngle="0" Stroke="#00D866" StrokeThickness="5" StrokeLineCap="Round" />
+                                    <TextBlock x:Name="PhoneText" Text="--" FontSize="14" FontWeight="SemiBold" Foreground="#99FFFFFF" HorizontalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" HorizontalAlignment="Center" Spacing="4">
+                                    <Arc x:Name="HeadphonesArc" Width="46" Height="46" StartAngle="135" SweepAngle="0" Stroke="#00D866" StrokeThickness="5" StrokeLineCap="Round" />
+                                    <TextBlock x:Name="HeadphonesText" Text="--" FontSize="14" FontWeight="SemiBold" Foreground="#99FFFFFF" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+
+                    <Border x:Name="SectionDivider" Width="1" Height="164" Background="#24FFFFFF" HorizontalAlignment="Left" Margin="236,0,0,0" IsVisible="False" />
+
+                    <Grid x:Name="ScreenTimeSection" Width="260" Height="208" HorizontalAlignment="Left" Margin="236,0,0,0" IsVisible="False">
+                        <Grid Margin="18,16,18,16" RowDefinitions="Auto,*">
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="Время экр." FontSize="13" Foreground="#B3FFFFFF" />
+                                <TextBlock x:Name="TotalScreenTimeText" Text="0 мин" FontSize="26" FontWeight="SemiBold" Foreground="#F5FFFFFF" />
+                            </StackPanel>
+                            <StackPanel x:Name="AppsListPanel" Grid.Row="1" VerticalAlignment="Center" Spacing="4" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <Border x:Name="MiniPlayerSection" Grid.Row="1" Height="64" BorderBrush="#24FFFFFF" BorderThickness="0,1,0,0" Padding="16,8,16,10" IsVisible="False">
+                    <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                            <TextBlock x:Name="TrackTitleText" Text="Нет активного трека" FontSize="12" FontWeight="SemiBold" Foreground="#F2FFFFFF" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="TrackArtistText" Text="" FontSize="11" Foreground="#99FFFFFF" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                            <Button Width="24" Height="24" CornerRadius="12" Background="#1EFFFFFF" Foreground="#F0FFFFFF" Content="⏮" FontSize="10" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="PrevTrack_Click" />
+                            <Button x:Name="PlayPauseBtn" Width="28" Height="28" CornerRadius="14" Background="#2EFFFFFF" Foreground="#FFFFFFFF" Content="▶" FontSize="11" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="PlayPause_Click" />
+                            <Button Width="24" Height="24" CornerRadius="12" Background="#1EFFFFFF" Foreground="#F0FFFFFF" Content="⏭" FontSize="10" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Click="NextTrack_Click" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </LayoutTransformControl>
+</Window>
