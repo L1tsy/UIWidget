@@ -40,13 +40,16 @@ public partial class MainWindow : Window
         Left
     }
 
-    private static readonly WpfColor[] AppColors =
+    private static readonly WpfColor[] DefaultAppColors =
     [
         WpfColor.FromRgb(30, 120, 255),  // One UI Blue
         WpfColor.FromRgb(0, 194, 209),   // Cyan
         WpfColor.FromRgb(0, 216, 102),   // One UI Green
         WpfColor.FromRgb(142, 149, 158)  // Muted Gray
     ];
+
+    private WpfColor[] _currentAppColors = DefaultAppColors;
+    private System.Windows.Media.FontFamily _currentFont = new("Segoe UI Variable Text, Segoe UI");
 
     private readonly WidgetConfig _config;
     private readonly ScreenTimeTracker _screenTimeTracker;
@@ -230,7 +233,7 @@ public partial class MainWindow : Window
         for (int i = 0; i < topApps.Count; i++)
         {
             var (name, sec) = topApps[i];
-            var color = AppColors[i % AppColors.Length];
+            var color = _currentAppColors[i % _currentAppColors.Length];
 
             var row = new Grid { Margin = new Thickness(0, 2, 0, 2) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(8) });
@@ -253,7 +256,7 @@ public partial class MainWindow : Window
                 Text = $"{name} · {FormatDurationShort(sec)}",
                 Foreground = new SolidColorBrush(WpfColor.FromArgb(235, 255, 255, 255)),
                 FontSize = 12,
-                FontFamily = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI"),
+                FontFamily = _currentFont,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -301,7 +304,7 @@ public partial class MainWindow : Window
 
             var path = new WpfPath
             {
-                Stroke = new SolidColorBrush(AppColors[i % AppColors.Length]),
+                Stroke = new SolidColorBrush(_currentAppColors[i % _currentAppColors.Length]),
                 StrokeThickness = 11,
                 StrokeStartLineCap = PenLineCap.Flat,
                 StrokeEndLineCap = PenLineCap.Flat,
@@ -708,71 +711,88 @@ public partial class MainWindow : Window
         var nothingFont = new System.Windows.Media.FontFamily(
             new Uri("pack://application:,,,/"), "./Fonts/#DotGothic16");
 
-        (WpfColor bg, WpfColor border, double radius, WpfColor accent,
-         bool closedRing, bool dotted, double thickness, System.Windows.Media.FontFamily font) = themeId switch
+        (WpfColor bg, WpfColor border, double borderThickness, double radius, WpfColor accent,
+         bool closedRing, bool dotted, double thickness, double clockSize, FontWeight clockWeight,
+         System.Windows.Media.FontFamily font, WpfColor[] palette) = themeId switch
         {
             "macos" => (
-                WpfColor.FromArgb(148, 30, 30, 36),
-                WpfColor.FromArgb(72, 255, 255, 255),
-                22,
-                WpfColor.FromRgb(48, 209, 88),
-                true, false, 4.2, oneUiFont),
-            "win11" => (
-                WpfColor.FromArgb(186, 30, 31, 35),
-                WpfColor.FromArgb(56, 255, 255, 255),
-                10,
-                WpfColor.FromRgb(0, 120, 212),
-                true, false, 4.5, oneUiFont),
-            "nothing" => (
-                WpfColor.FromArgb(228, 10, 10, 12),
+                WpfColor.FromArgb(156, 32, 32, 38),
                 WpfColor.FromArgb(85, 255, 255, 255),
-                22,
+                1.0, 22,
+                WpfColor.FromRgb(48, 209, 88),
+                true, false, 4.0, 35, FontWeights.Light, oneUiFont,
+                new[] { WpfColor.FromRgb(10, 132, 255), WpfColor.FromRgb(48, 209, 88), WpfColor.FromRgb(255, 159, 10), WpfColor.FromRgb(191, 90, 242) }),
+            "win11" => (
+                WpfColor.FromArgb(204, 30, 31, 36),
+                WpfColor.FromArgb(62, 255, 255, 255),
+                1.0, 8,
+                WpfColor.FromRgb(96, 205, 255),
+                true, false, 4.2, 34, FontWeights.SemiBold, oneUiFont,
+                new[] { WpfColor.FromRgb(0, 120, 212), WpfColor.FromRgb(96, 205, 255), WpfColor.FromRgb(76, 194, 255), WpfColor.FromRgb(158, 164, 173) }),
+            "nothing" => (
+                WpfColor.FromArgb(232, 9, 9, 11),
+                WpfColor.FromArgb(88, 255, 255, 255),
+                1.2, 20,
                 WpfColor.FromRgb(215, 25, 33),
-                true, true, 4.8, nothingFont),
+                true, true, 4.6, 31, FontWeights.Normal, nothingFont,
+                new[] { WpfColor.FromRgb(215, 25, 33), WpfColor.FromRgb(245, 245, 245), WpfColor.FromRgb(150, 150, 155), WpfColor.FromRgb(85, 85, 90) }),
             "linux-ubuntu" => (
-                WpfColor.FromArgb(156, 44, 0, 30),
-                WpfColor.FromArgb(72, 233, 84, 32),
-                16,
+                WpfColor.FromArgb(172, 44, 0, 30),
+                WpfColor.FromArgb(95, 233, 84, 32),
+                1.3, 14,
                 WpfColor.FromRgb(233, 84, 32),
-                false, false, 5.0, monoFont),
+                false, false, 4.8, 32, FontWeights.SemiBold, monoFont,
+                new[] { WpfColor.FromRgb(233, 84, 32), WpfColor.FromRgb(246, 153, 63), WpfColor.FromRgb(192, 97, 203), WpfColor.FromRgb(154, 153, 150) }),
             "linux-fedora" => (
-                WpfColor.FromArgb(156, 28, 36, 52),
-                WpfColor.FromArgb(72, 81, 162, 218),
-                14,
+                WpfColor.FromArgb(172, 24, 32, 48),
+                WpfColor.FromArgb(95, 81, 162, 218),
+                1.3, 12,
                 WpfColor.FromRgb(81, 162, 218),
-                true, false, 4.6, monoFont),
+                true, false, 4.4, 32, FontWeights.SemiBold, monoFont,
+                new[] { WpfColor.FromRgb(60, 110, 180), WpfColor.FromRgb(81, 162, 218), WpfColor.FromRgb(120, 194, 235), WpfColor.FromRgb(154, 160, 166) }),
             "linux-debian" => (
-                WpfColor.FromArgb(156, 28, 25, 32),
-                WpfColor.FromArgb(72, 215, 10, 83),
-                14,
+                WpfColor.FromArgb(172, 26, 22, 28),
+                WpfColor.FromArgb(95, 215, 10, 83),
+                1.3, 12,
                 WpfColor.FromRgb(215, 10, 83),
-                false, false, 5.0, monoFont),
+                false, false, 4.8, 32, FontWeights.SemiBold, monoFont,
+                new[] { WpfColor.FromRgb(215, 10, 83), WpfColor.FromRgb(240, 84, 128), WpfColor.FromRgb(245, 245, 245), WpfColor.FromRgb(140, 140, 145) }),
             "linux-cachyos" => (
-                WpfColor.FromArgb(156, 22, 26, 40),
-                WpfColor.FromArgb(80, 0, 191, 165),
-                14,
+                WpfColor.FromArgb(172, 20, 24, 36),
+                WpfColor.FromArgb(100, 0, 212, 170),
+                1.3, 12,
                 WpfColor.FromRgb(0, 212, 170),
-                true, false, 4.6, monoFont),
+                true, false, 4.4, 32, FontWeights.SemiBold, monoFont,
+                new[] { WpfColor.FromRgb(0, 212, 170), WpfColor.FromRgb(137, 180, 250), WpfColor.FromRgb(203, 166, 247), WpfColor.FromRgb(166, 227, 161) }),
             _ => (
                 WpfColor.FromArgb(120, 24, 23, 26),
                 WpfColor.FromArgb(51, 255, 255, 255),
-                28,
+                1.0, 28,
                 WpfColor.FromRgb(0, 216, 102),
-                false, false, 5.5, oneUiFont)
+                false, false, 5.5, 36, FontWeights.SemiBold, oneUiFont, DefaultAppColors)
         };
+
+        _currentAppColors = palette;
+        _currentFont = font;
 
         RootCard.Background = new SolidColorBrush(bg);
         RootCard.BorderBrush = new SolidColorBrush(border);
+        RootCard.BorderThickness = new Thickness(borderThickness);
         RootCard.CornerRadius = new CornerRadius(radius);
 
         ClockText.FontFamily = font;
+        ClockText.FontSize = clockSize;
+        ClockText.FontWeight = clockWeight;
         DateText.FontFamily = font;
         TotalScreenTimeText.FontFamily = font;
         TrackTitleText.FontFamily = font;
+        TrackArtistText.FontFamily = font;
 
         LaptopArc.SetThemeStyle(accent, closedRing, dotted, thickness, font);
         PhoneArc.SetThemeStyle(accent, closedRing, dotted, thickness, font);
         HeadphonesArc.SetThemeStyle(accent, closedRing, dotted, thickness, font);
+
+        RefreshScreenTime();
 
         if (save)
         {
