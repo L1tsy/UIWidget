@@ -675,10 +675,21 @@ public partial class MainWindow : Window
 
     private void InitTrayIcon()
     {
+        Icon trayIconImg = SystemIcons.Application;
+        try
+        {
+            var exe = Environment.ProcessPath;
+            if (!string.IsNullOrWhiteSpace(exe))
+            {
+                trayIconImg = System.Drawing.Icon.ExtractAssociatedIcon(exe) ?? SystemIcons.Application;
+            }
+        }
+        catch { }
+
         _trayIcon = new System.Windows.Forms.NotifyIcon
         {
             Text = "OneUI Widget",
-            Icon = SystemIcons.Application,
+            Icon = trayIconImg,
             Visible = true
         };
 
