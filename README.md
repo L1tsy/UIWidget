@@ -11,7 +11,11 @@
 
 1. Откройте раздел **[Releases](../../releases/latest)** и скачайте нужный файл:
    - **`UIWidget.exe`** — для Windows 10 / 11.
-   - **`UIWidget-linux-x64`** — для Linux (`chmod +x UIWidget-linux-x64 && ./UIWidget-linux-x64`).
+   - **`UIWidget-linux-x64`** — для Linux (или установка в 1 команду для **CachyOS / Arch / Ubuntu / Fedora / Debian**):
+     ```bash
+     curl -fsSL https://raw.githubusercontent.com/L1tsy/UIWidget/main/install-linux.sh | bash
+     ```
+     *(Удаление: `curl -fsSL https://raw.githubusercontent.com/L1tsy/UIWidget/main/install-linux.sh | bash -s -- --uninstall`)*
    - **`UIBatterySync.apk`** — для Android (передача по Bluetooth с автосинхронизацией раз в 2 мин).
 2. **Android:** установите `UIBatterySync.apk`, выдайте разрешение на Bluetooth, выберите ноутбук и включите тумблер *«Автоотправка»*.
 3. **iPhone (iOS):** устанавливать ничего не нужно — откройте встроенное приложение **«Команды» (Shortcuts)** → **Автоматизация** → *Уровень заряда* (или *Зарядное устройство*) → действие **«Получить содержимое URL»** и вставьте адрес из меню трея виджета (`ПКМ по иконке → URL для синхронизации телефона`), подставив вместо `85` переменную *«Уровень заряда»*.

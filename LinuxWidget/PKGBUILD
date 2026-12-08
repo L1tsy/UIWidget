@@ -1,0 +1,29 @@
+# Maintainer: L1tsy
+pkgname=uiwidget-bin
+pkgver=1.0.0
+pkgrel=1
+pkgdesc="One UI / macOS / Linux desktop widget with battery, screen time and mini-player"
+arch=('x86_64')
+url="https://github.com/L1tsy/UIWidget"
+license=('MIT')
+depends=('fontconfig' 'libx11' 'libice' 'libsm')
+optdepends=(
+  'playerctl: mini-player media controls'
+  'upower: Bluetooth headphones/mouse battery'
+  'xdotool: X11 active window screen time'
+)
+source=("UIWidget-linux-x64::https://github.com/L1tsy/UIWidget/releases/latest/download/UIWidget-linux-x64")
+sha256sums=('SKIP')
+
+package() {
+  install -Dm755 "$srcdir/UIWidget-linux-x64" "$pkgdir/usr/bin/uiwidget"
+  install -Dm644 /dev/stdin "$pkgdir/usr/share/applications/uiwidget.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=UI Widget
+Comment=Desktop widget with battery, screen time and mini-player
+Exec=/usr/bin/uiwidget
+Terminal=false
+Categories=Utility;
+EOF
+}

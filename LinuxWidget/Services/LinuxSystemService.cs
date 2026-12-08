@@ -147,12 +147,64 @@ public sealed class LinuxSystemService : IDisposable
         }
         catch { }
 
+        // Fallback for Bluetooth headphones/mice via UPower (works on CachyOS/Arch/Ubuntu/Fedora)
+        if (!hasHeadphones)
+        {
+            var upower = ReadHeadphonesFromUPower();
+            if (upower.HasValue)
+            {
+                hasHeadphones = true;
+                hpPct = upower.Value.Percent;
+                hpName = upower.Value.Name;
+            }
+        }
+
         return new LinuxBatterySnapshot(
             hasSys, sysPct, sysCharging,
             _config.LastPhoneBattery.HasValue,
             _config.LastPhoneBattery ?? 0,
             _config.LastPhoneCharging,
             hasHeadphones, hpPct, hpName);
+    }
+
+    private static (int Percent, string Name)? ReadHeadphonesFromUPower()
+    {
+        try
+        {
+            var list = RunCommand("upower", "-e");
+            if (string.IsNullOrWhiteSpace(list)) return null;
+
+            foreach (var dev in list.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!dev.Contains("head", StringComparison.OrdinalIgnoreCase) &&
+                    !dev.Contains("bluez", StringComparison.OrdinalIgnoreCase) &&
+                    !dev.Contains("mouse", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                var info = RunCommand("upower", $"-i {dev}");
+                if (string.IsNullOrWhiteSpace(info)) continue;
+
+                int? pct = null;
+                string model = "Bluetooth";
+                foreach (var line in info.Split('\n'))
+                {
+                    var trimmed = line.Trim();
+                    if (trimmed.StartsWith("percentage:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var num = trimmed["percentage:".Length..].Trim().TrimEnd('%');
+                        if (int.TryParse(num, out var p)) pct = Math.Clamp(p, 0, 100);
+                    }
+                    else if (trimmed.StartsWith("model:", StringComparison.OrdinalIgnoreCase))
+                    {
+                        model = trimmed["model:".Length..].Trim();
+                    }
+                }
+
+                if (pct.HasValue) return (pct.Value, model);
+            }
+        }
+        catch { }
+        return null;
     }
 
     public LinuxMediaInfo ReadMedia()
@@ -183,13 +235,33 @@ public sealed class LinuxSystemService : IDisposable
     {
         try
         {
-            // Works on X11/XWayland when xdotool is present
+            // 1. Hyprland (Wayland - popular on CachyOS)
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("HYPRLAND_INSTANCE_SIGNATURE")))
+            {
+                var json = RunCommand("hyprctl", "activewindow -j");
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("class", out var clsProp))
+                    {
+                        var cls = clsProp.GetString()?.Trim();
+                        if (!string.IsNullOrWhiteSpace(cls) && !cls.Contains("UIWidget", StringComparison.OrdinalIgnoreCase))
+                            return cls;
+                    }
+                }
+            }
+
+            // 2. X11 / XWayland via xdotool
             var pidStr = RunCommand("xdotool", "getactivewindow getwindowpid")?.Trim();
             if (int.TryParse(pidStr, out int pid) && pid > 0)
             {
                 var commPath = $"/proc/{pid}/comm";
                 if (File.Exists(commPath))
-                    return File.ReadAllText(commPath).Trim();
+                {
+                    var name = File.ReadAllText(commPath).Trim();
+                    if (!name.Contains("UIWidget", StringComparison.OrdinalIgnoreCase))
+                        return name;
+                }
             }
         }
         catch { }
