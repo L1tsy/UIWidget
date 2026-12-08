@@ -23,7 +23,7 @@
     <Resource Include="Fonts\DotGothic16-Regular.ttf" />
     <Resource Include="Fonts\Ndot57-Regular.otf" />
     <Resource Include="Fonts\NType82-Regular.otf" />
-    <Resource Include="Fonts\Inter-Regular.ttf" />
+    <Resource Include="Fonts\Inter-Medium.otf" />
   </ItemGroup>
 
 </Project>

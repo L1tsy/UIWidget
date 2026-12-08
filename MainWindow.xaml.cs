@@ -732,13 +732,10 @@ public partial class MainWindow : Window
         _config.Theme = themeId;
 
         var winFont = new System.Windows.Media.FontFamily("Segoe UI Variable Display, Segoe UI");
-        var appleFont = new System.Windows.Media.FontFamily(
-            new Uri("pack://application:,,,/"), "./Fonts/#Inter Variable, Segoe UI");
+        var appleFont = new System.Windows.Media.FontFamily("pack://application:,,,/Fonts/#Inter");
         var monoFont = new System.Windows.Media.FontFamily("Cascadia Mono, Consolas, Segoe UI");
-        var nothingDisplayFont = new System.Windows.Media.FontFamily(
-            new Uri("pack://application:,,,/"), "./Fonts/#Ndot 57, ./Fonts/#DotGothic16");
-        var nothingBodyFont = new System.Windows.Media.FontFamily(
-            new Uri("pack://application:,,,/"), "./Fonts/#NType 82, ./Fonts/#DotGothic16");
+        var nothingDisplayFont = new System.Windows.Media.FontFamily("pack://application:,,,/Fonts/#Ndot 57");
+        var nothingBodyFont = new System.Windows.Media.FontFamily("pack://application:,,,/Fonts/#DotGothic16");
 
         (WpfColor bg, WpfColor border, double borderThickness, double radius, WpfColor accent,
          bool closedRing, bool dotted, double thickness, double clockSize, FontWeight clockWeight,
@@ -838,7 +835,7 @@ public partial class MainWindow : Window
         ClockText.FontFamily = displayFont;
         ClockText.FontSize = clockSize;
         ClockText.FontWeight = clockWeight;
-        TotalScreenTimeText.FontFamily = displayFont;
+        TotalScreenTimeText.FontFamily = bodyFont;
 
         DateText.FontFamily = bodyFont;
         ScreenTimeHeaderText.FontFamily = bodyFont;
