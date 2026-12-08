@@ -212,23 +212,75 @@ public sealed class LinuxSystemService : IDisposable
         try
         {
             var status = RunCommand("playerctl", "status");
-            if (string.IsNullOrWhiteSpace(status))
-                return new LinuxMediaInfo("Нет активного трека", "", false);
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                bool playing = status.Trim().Equals("Playing", StringComparison.OrdinalIgnoreCase);
+                var title = RunCommand("playerctl", "metadata xesam:title")?.Trim();
+                var artist = RunCommand("playerctl", "metadata xesam:artist")?.Trim() ?? "";
+                return new LinuxMediaInfo(string.IsNullOrWhiteSpace(title) ? "Без названия" : title, artist, playing);
+            }
 
-            bool playing = status.Trim().Equals("Playing", StringComparison.OrdinalIgnoreCase);
-            var title = RunCommand("playerctl", "metadata xesam:title")?.Trim();
-            var artist = RunCommand("playerctl", "metadata xesam:artist")?.Trim() ?? "";
-            return new LinuxMediaInfo(string.IsNullOrWhiteSpace(title) ? "Без названия" : title, artist, playing);
+            // Fallback: built-in D-Bus MPRIS query (works on CachyOS/KDE/GNOME even without playerctl)
+            var mprisDest = FindActiveMprisBusName();
+            if (!string.IsNullOrWhiteSpace(mprisDest))
+            {
+                var props = RunCommand("gdbus", $"call --session --dest {mprisDest} --object-path /org/mpris/MediaPlayer2 --method org.freedesktop.DBus.Properties.GetAll org.mpris.MediaPlayer2.Player");
+                if (!string.IsNullOrWhiteSpace(props))
+                {
+                    bool playing = props.Contains("'Playing'", StringComparison.OrdinalIgnoreCase);
+                    var title = ExtractGdbusValue(props, "xesam:title") ?? "Без названия";
+                    var artist = ExtractGdbusValue(props, "xesam:artist") ?? "";
+                    return new LinuxMediaInfo(title, artist, playing);
+                }
+            }
         }
-        catch
-        {
-            return new LinuxMediaInfo("Нет активного трека", "", false);
-        }
+        catch { }
+        return new LinuxMediaInfo("Нет активного трека", "", false);
     }
 
     public void MediaCommand(string cmd)
     {
-        _ = Task.Run(() => RunCommand("playerctl", cmd));
+        _ = Task.Run(() =>
+        {
+            var res = RunCommand("playerctl", cmd);
+            if (res is null)
+            {
+                var dest = FindActiveMprisBusName();
+                if (!string.IsNullOrWhiteSpace(dest))
+                {
+                    var method = cmd switch
+                    {
+                        "previous" => "Previous",
+                        "next" => "Next",
+                        _ => "PlayPause"
+                    };
+                    RunCommand("gdbus", $"call --session --dest {dest} --object-path /org/mpris/MediaPlayer2 --method org.mpris.MediaPlayer2.Player.{method}");
+                }
+            }
+        });
+    }
+
+    private static string? FindActiveMprisBusName()
+    {
+        var names = RunCommand("gdbus", "call --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus --method org.freedesktop.DBus.ListNames");
+        if (string.IsNullOrWhiteSpace(names)) return null;
+        foreach (var token in names.Split('\'', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (token.StartsWith("org.mpris.MediaPlayer2.", StringComparison.Ordinal))
+                return token;
+        }
+        return null;
+    }
+
+    private static string? ExtractGdbusValue(string text, string key)
+    {
+        int idx = text.IndexOf($"'{key}':", StringComparison.Ordinal);
+        if (idx < 0) return null;
+        int start = text.IndexOf('<', idx);
+        int end = start >= 0 ? text.IndexOf('>', start) : -1;
+        if (start < 0 || end <= start) return null;
+        var raw = text[(start + 1)..end].Trim().Trim('\'', '"', '[', ']');
+        return string.IsNullOrWhiteSpace(raw) ? null : raw;
     }
 
     public static string? GetActiveAppName()

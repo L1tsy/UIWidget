@@ -64,6 +64,7 @@ public partial class MainWindow : Window
     private bool _wasVisible = true;
     private DateTime _lastBatteryPollUtc = DateTime.MinValue;
     private DateTime _lastMediaPollUtc = DateTime.MinValue;
+    private DateTime _lastScreenTimeUiUtc = DateTime.MinValue;
     private int _lastRenderedMinute = -1;
 
     private bool _isDragging;
@@ -146,8 +147,10 @@ public partial class MainWindow : Window
             RefreshBatteries();
         }
 
-        if (_expandDirection != ExpandDirection.None)
+        if (_expandDirection != ExpandDirection.None &&
+            (wokeUp || (DateTime.UtcNow - _lastScreenTimeUiUtc) >= TimeSpan.FromSeconds(5)))
         {
+            _lastScreenTimeUiUtc = DateTime.UtcNow;
             RefreshScreenTime();
         }
 
@@ -349,6 +352,7 @@ public partial class MainWindow : Window
         RefreshBatteries();
         if (_expandDirection != ExpandDirection.None)
         {
+            _lastScreenTimeUiUtc = DateTime.UtcNow;
             RefreshScreenTime();
         }
         AnimateRefreshIcon();

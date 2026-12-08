@@ -21,13 +21,13 @@ echo "==> Установка UI Widget для Linux..."
 # Install optional helpers (playerctl for mini-player, upower for BT battery, xdotool for X11 screen time)
 if command -v pacman >/dev/null 2>&1; then
   echo "==> Обнаружен Arch / CachyOS (pacman)"
-  sudo pacman -S --needed --noconfirm playerctl upower xdotool || true
+  sudo pacman -S --needed --noconfirm playerctl upower xdotool </dev/tty || true
 elif command -v apt-get >/dev/null 2>&1; then
   echo "==> Обнаружен Debian / Ubuntu (apt)"
-  sudo apt-get update -qq && sudo apt-get install -y playerctl upower xdotool || true
+  (sudo apt-get update -qq && sudo apt-get install -y playerctl upower xdotool) </dev/tty || true
 elif command -v dnf >/dev/null 2>&1; then
   echo "==> Обнаружен Fedora (dnf)"
-  sudo dnf install -y playerctl upower xdotool || true
+  sudo dnf install -y playerctl upower xdotool </dev/tty || true
 fi
 
 mkdir -p "$BIN_DIR" "$APP_DIR" "$AUTOSTART_DIR"
